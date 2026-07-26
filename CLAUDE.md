@@ -117,6 +117,17 @@ quietly.
   practical. If the repo gains real tooling (a test runner, linter,
   build script), use that instead and don't assume this manual check
   still applies.
+- **The weather APIs are usually unreachable from a Claude Code
+  sandbox** (the agent proxy returns 403 on CONNECT, and the deployed
+  preview URL is blocked too). Don't burn time trying to curl them, and
+  don't claim a change was verified against live data when it wasn't.
+  The workable substitute, which has caught real bugs: stub
+  `window.fetch` with synthetic payloads shaped like each source's real
+  response, load `index.html` in headless Chromium at 320 to 430px, and
+  assert on the rendered DOM. Build the mock to include the awkward
+  cases on purpose (ECMWF with no probability, NWS with no amount and a
+  short hourly horizon, dry days, split days, snow days). Ask the user
+  to eyeball the live site for anything that genuinely needs real data.
 - Unit-test pure logic functions where practical, especially anything
   computing agreement/disagreement, percentiles or medians, time-window
   filtering, or onset timing. These are the functions most likely to
@@ -211,6 +222,24 @@ differs, the repo wins.
   legend. The rule now is one flat color per precipitation type, with
   height carrying amount. Don't reintroduce intensity-by-color without
   discussing it first.
+- **Day icons are judged on daylight hours and require coverage.**
+  Open-Meteo's *daily* `weather_code` is the most severe hour of the
+  day, so using it directly painted a rain icon on days whose own
+  median chance was 5 to 22 percent. Checked against Apple Weather and
+  Foreca for the same week, both showed sun or partly cloudy on those
+  days. The icon is now built from *hourly* codes over the
+  sunrise-to-sunset window, an hour only counts as precipitation if it
+  clears `precipTier >= 1`, and a precip icon needs roughly a quarter
+  of the daylight hours (thunder needs only 2, since storms are brief
+  but worth flagging). Don't revert the icon to the daily code. The
+  timing raster still shows all 24 hours, so overnight precip is never
+  hidden, it just doesn't drive the icon.
+- **A four-lane raster has to earn its space.** Rendering a full raster
+  whenever *any* source expected precip meant every day drew one, which
+  buried the genuinely wet days in near-empty lanes. Two or more
+  sources must expect precipitation before the raster appears; weaker
+  days collapse to a one-line summary that still names the source and
+  its window. Don't lower that bar back to one source without a reason.
 - **Honesty comes from labels, not from degrading the visual.** An
   attempt to show interpolated (non-native) sub-hourly data as coarse
   hourly blocks instead of fine bars badly hurt readability and was

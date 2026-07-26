@@ -175,11 +175,32 @@ only high temperature; it now carries temp, precipitation, and wind.
   lowest–highest spread and the consensus median, with an "ensemble unavailable"
   note.
 
-**Precipitation timing raster (always visible on any day with a precip
-signal):** the precipitation counterpart to the temperature cone. Each day
+**Day headline icon:** built by `dayCatHourly()` from each source's **hourly**
+codes over the **sunrise-to-sunset** window, then combined across sources with
+`modalCat()` (ties break toward the more significant weather). Two gates keep
+it honest:
+
+- `hourSkyCat()` only counts an hour as precipitation if it clears
+  `precipTier >= 1`; otherwise the sky is downgraded to cloudy. This is what
+  stops NWS wording like "Chance Showers And Thunderstorms" at 10% from
+  painting a whole day as stormy.
+- `sourceDayCat()` requires precipitation to cover `max(3, 25%)` of the
+  daylight hours before a precip icon wins. Thunder needs only 2 hours,
+  since storms are brief but worth surfacing.
+
+`dayCat()` (the old daily-`weather_code` path) survives only as a fallback for
+days where no source published hourly data. Do not promote it back to primary:
+Open-Meteo's daily code is the day's most severe hour, which produced rain
+icons on days with a 5% median chance.
+
+**Precipitation timing raster (visible when 2+ sources expect precipitation):**
+the precipitation counterpart to the temperature cone. Each day
 gets one lane per forecast source across the **24 local hours**, so vertical
 alignment across lanes reads as agreement on *when* precipitation falls and
-scatter reads as a timing split.
+scatter reads as a timing split. Days with a weaker signal (one lone source,
+or nothing above "possible") collapse to a one-line summary naming the source
+and its window (`timing.strong` / `timing.wetIdx`), because a full raster of
+near-empty lanes on every day buried the days that mattered.
 
 - **Bar height = confidence**, colour = type (the usual rain/snow/mix). Two
   tiers only, per `precipTier()`: **likely** (full height) at ≥50% chance or
@@ -225,11 +246,17 @@ Each source is mapped to one of eight shared categories
   string (checking "mostly sunny"/"partly" before generic "sunny"/"cloud" so
   partly-cloudy wording doesn't fall through to clear or cloudy).
 
-`dayCat()` takes the **modal** category across whatever sources reported;
-ties break toward the more significant weather (thunder > snow > … > clear) so
-a genuine split doesn't hide an active-weather day behind a calm icon. The dot
-color for the precip type follows the chosen category (snow → blue, sleet →
-purple, everything else → green rain).
+Both classifiers now run per **hour** (`hourSkyCat`) rather than on the daily
+summary, and `modalCat()` takes the **modal** category across whatever sources
+reported; ties break toward the more significant weather
+(thunder > snow > … > clear) so a genuine split doesn't hide an active-weather
+day behind a calm icon. That same tie-break applies *within* a source in
+`sourceDayCat()`, so a day evenly split between clear and partly cloudy reads
+partly cloudy. The dot color for the precip type follows the chosen category
+(snow → blue, sleet → purple, everything else → green rain).
+
+See the 7-day section above for the daylight window and coverage gates that sit
+on top of this classification.
 
 ## Design conventions
 

@@ -138,6 +138,9 @@ Derived signals: `expects24` (any hour ≥50% chance or ≥0.01" in 24h),
 `nextOnset` (first hour crossing that bar), `precipTotal24`, `ptype24`
 (rain / snow / mixed classification from hourly snow vs liquid).
 
+Precip **timing tiers** for the 7-day raster (`precipTier`, per hour, per
+source): likely = ≥50% chance **or** ≥0.01"; possible = ≥30% **or** ≥0.004".
+
 Precip **intensity tiers** for the bar charts:
 - Nowcast (`nowcastTier`, inches/15-min step): >0 → 0.5, ≥0.005 → 1, ≥0.02 → 2, ≥0.06 → 3.
 - Pirate (`pwTier`, in/hr): <0.002 → 0, <0.017 → 0.5, <0.1 → 1, <0.4 → 2, else 3.
@@ -172,11 +175,44 @@ only high temperature; it now carries temp, precipitation, and wind.
   lowest–highest spread and the consensus median, with an "ensemble unavailable"
   note.
 
+**Precipitation timing raster (always visible on any day with a precip
+signal):** the precipitation counterpart to the temperature cone. Each day
+gets one lane per forecast source across the **24 local hours**, so vertical
+alignment across lanes reads as agreement on *when* precipitation falls and
+scatter reads as a timing split.
+
+- **Bar height = confidence**, colour = type (the usual rain/snow/mix). Two
+  tiers only, per `precipTier()`: **likely** (full height) at ≥50% chance or
+  ≥0.01" in that hour, **possible** (38% height) at ≥30% or ≥0.004".
+- **Sources are read on the fields they actually publish.** Either field can
+  trigger a tier, which matters because NWS has an hourly chance but no
+  hourly amount, ECMWF has an amount but no chance, and GFS/ICON have both.
+  Without the OR rule the two one-sided sources would show fake disagreement.
+- **Hatched cells = that source publishes nothing for that hour**, which is
+  deliberately distinct from "forecasts dry" (`nod[]` in `precipLane`). NWS
+  hourly runs out around 156h, so the last day or two of its lane is hatched.
+- On **today**, the elapsed part of the track is shaded so past hours aren't
+  read as forecast.
+- The hour axis is printed **once** at the top of the week (every track shares
+  the same midnight→midnight scale) and each track carries 6-hour gridlines.
+- The header line carries a plain-language verdict from `precipDayTiming()`:
+  "timing agrees" (<3h onset spread), "onset differs ~Nh", "N of M expect
+  precip" when some sources are dry, or "chance only, none likely". The
+  window shown next to it is the span where **at least half** the reporting
+  sources call precip likely. Sources with no data are excluded from the
+  denominator entirely.
+- Days where every source models dry collapse to a single slim "no
+  precipitation modeled by any source" line, so a wet day stands out.
+
 **Expanded detail (tap a day):** a compact per-source table — one row each for
 NWS / GFS / ECMWF / ICON with that model's own **Hi/Lo, precip chance, precip
-amount, and gust**, plus a **Median** footer row. Provenance stays honest:
-NWS publishes no precip amount and ECMWF no precip chance, both shown as `n/a`
-rather than a fabricated value.
+amount, When, and gust**, plus a **Median** footer row. `When` is that
+source's own first→last likely hour; the median row's `When` is the
+half-the-sources consensus window. Below it, **daily amount bars** put each
+source's liquid total on one shared week-wide scale (so days compare to each
+other, not just sources within a day), with NWS shown as "no amount" rather
+than zero. Provenance stays honest: NWS publishes no precip amount and ECMWF
+no precip chance, both shown as `n/a` rather than a fabricated value.
 
 ### Icon / median-condition logic
 
@@ -215,7 +251,12 @@ purple, everything else → green rain).
 - **NWS forecast** publishes no pressure, visibility, or precip *amount* — those
   cells show `n/a` by design. It also has no sub-hourly feed.
 - **ECMWF** (via Open-Meteo) carries no precip probability, so it's excluded from
-  the precip-probability chart and some spread rows.
+  the precip-probability chart and some spread rows. In the 7-day timing raster
+  it is read on **amount alone**, which makes it look dry on low-confidence days
+  where the other models show "possible" bars off their chance figure. That's a
+  real gap in what ECMWF publishes, not a bug to normalise away.
+- **NWS hourly coverage stops around 156h**, short of the 7th day, so the tail of
+  its timing lane is hatched "no hourly data". Never render that as dry.
 - **Models can read dry while it's actually raining.** A stale or coarse run may
   show ~0 amount during spotty/just-started precip. This is why nowcast panels
   surface an "Observed now at MSP" line to anchor on the real station.

@@ -146,9 +146,11 @@
   .wd[open] .wd-chev{transform:rotate(180deg);}
   .wd-b{display:flex;align-items:center;gap:10px;margin-top:9px;padding-left:46px;}
   .wd-range{width:64px;flex:0 0 auto;text-align:right;font-size:10px;color:var(--muted);font-family:var(--mono);}
-  .wd-detail{padding:2px 6px 4px 46px;}
+  /* detail is nested by the open-row background, so it needs far less indent
+     than the summary; the reclaimed width goes to the per-source columns */
+  .wd-detail{padding:4px 6px 4px 12px;}
   .wd-tbl{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:11px;}
-  .wd-tbl th,.wd-tbl td{padding:5px 6px;text-align:right;white-space:nowrap;}
+  .wd-tbl th,.wd-tbl td{padding:5px 5px;text-align:right;white-space:nowrap;}
   .wd-tbl th:first-child,.wd-tbl td:first-child{text-align:left;}
   .wd-tbl th{font-size:10px;color:var(--muted);font-weight:600;}
   .wd-tbl tbody tr{border-top:1px solid var(--line);}
@@ -162,6 +164,65 @@
   .wkmed{position:absolute;top:1px;width:3px;height:18px;border-radius:2px;transform:translateX(-50%);}
   .wkcons{position:absolute;top:5px;width:9px;height:9px;border:2px solid var(--cons);border-radius:50%;
     background:var(--panel);transform:translateX(-50%);box-sizing:border-box;}
+  /* precip timing raster: one lane per source, 24 local hours, shared 0-24 scale */
+  .wp{margin-top:9px;padding-left:46px;}
+  .wp-h{display:flex;align-items:baseline;gap:8px;}
+  .wp-h .t{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);
+    white-space:nowrap;flex:0 0 auto;}
+  .wp-h .v{margin-left:auto;font-size:10px;font-weight:600;font-family:var(--mono);text-align:right;min-width:0;}
+  .wp-lane{display:flex;align-items:center;gap:4px;margin-top:3px;}
+  .wp-nm{width:38px;flex:0 0 auto;font-size:9px;color:var(--muted);font-family:var(--mono);
+    display:flex;align-items:center;gap:3px;white-space:nowrap;overflow:hidden;}
+  .wp-nm i{width:6px;height:6px;border-radius:50%;flex:0 0 auto;}
+  .wp-tr{position:relative;flex:1 1 auto;min-width:0;height:11px;background:#EDF1F0;border-radius:2px;overflow:hidden;}
+  .wp-tr .gl{position:absolute;top:0;bottom:0;width:1px;background:#DCE2E0;}
+  .wp-tr .past{position:absolute;top:0;bottom:0;left:0;background:rgba(22,36,43,.08);}
+  .wp-cells{position:absolute;top:0;right:0;bottom:0;left:0;display:flex;}
+  .wp-c{flex:1 1 0;min-width:0;display:flex;align-items:flex-end;padding:0 .5px;}
+  .wp-c b{display:block;width:100%;border-radius:1px;}
+  /* hatched = that source publishes no hourly data for this hour (not "dry") */
+  .wp-c.nd{background:repeating-linear-gradient(45deg,#DEE4E2 0 2px,transparent 2px 4px);}
+  .wp-axrow{display:flex;align-items:center;gap:4px;padding:0 6px 5px 52px;}
+  .wp-axrow .lab{width:38px;flex:0 0 auto;font-size:9px;font-weight:700;text-transform:uppercase;
+    letter-spacing:.04em;color:var(--muted);}
+  .wp-axis{position:relative;flex:1 1 auto;min-width:0;height:12px;}
+  .wp-axis span{position:absolute;top:0;font-size:9px;color:var(--muted);font-family:var(--mono);}
+  .wp-dry{display:flex;align-items:center;gap:8px;margin-top:8px;padding-left:46px;
+    font-size:10px;color:var(--muted);}
+  .wp-dry .base{flex:1;border-bottom:2px dotted var(--line);}
+  /* per-source daily amount bars (expanded detail) */
+  .wp-amt{margin-top:10px;}
+  .wp-amt .hd{display:flex;align-items:baseline;gap:8px;font-size:9px;font-weight:700;
+    text-transform:uppercase;letter-spacing:.06em;color:var(--muted);}
+  .wp-amt .hd em{margin-left:auto;font-style:normal;font-weight:600;text-transform:none;
+    letter-spacing:0;font-family:var(--mono);}
+  .wp-ab{display:flex;align-items:center;gap:6px;margin-top:3px;font-family:var(--mono);font-size:10px;}
+  .wp-ab .nm{width:50px;flex:0 0 auto;color:var(--muted);display:flex;align-items:center;gap:4px;}
+  .wp-ab .nm i{width:6px;height:6px;border-radius:50%;flex:0 0 auto;}
+  .wp-ab .tr{flex:1 1 auto;min-width:0;height:9px;background:#EDF1F0;border-radius:2px;overflow:hidden;}
+  .wp-ab .tr b{display:block;height:100%;border-radius:2px;}
+  .wp-ab .v{width:76px;flex:0 0 auto;text-align:right;}
+  /* on a narrow phone the headline row's fixed widths collided with the
+     agreement squares; tighten it rather than let the gust number overlap */
+  @media (max-width:400px){
+    .wd-a{gap:6px;}
+    .wd-icon{width:24px;}
+    .wd-metrics{gap:10px;}
+    .wd-temp{min-width:48px;}
+    .wd-pcp{min-width:40px;}
+    .wd-wnd{min-width:22px;}
+    .wd-m .mv{font-size:14px;}
+    .agg{gap:2px;}
+    .agg b{width:15px;height:15px;}
+  }
+  /* below this the fixed metric widths can't all fit, so drop the column
+     alignment and let each number size to its own content */
+  @media (max-width:340px){
+    .wd-day{width:34px;}
+    .wd-metrics{gap:6px;}
+    .wd-temp,.wd-pcp,.wd-wnd{min-width:0;}
+    .agg b{width:14px;height:14px;}
+  }
 </style>
 </head>
 <body>
@@ -212,7 +273,7 @@
     <div class="sub" style="margin:-4px 0 8px;">Each day's headline is the median of the four forecasts. Tap a day for every model's numbers.</div>
     <div class="chart" id="weekchart"></div>
     <div class="cap" id="weekcap"></div>
-    <div class="note">The icon shows the median condition across sources; the dot color marks precipitation type (green rain · blue snow · purple mix). The bar is the temperature-high uncertainty; T/P/W squares flag where sources agree on high temp, precip chance, and wind gusts (green agree · amber some spread · red split).</div>
+    <div class="note">The icon shows the median condition across sources; the dot color marks precipitation type (green rain · blue snow · purple mix). The bar is the temperature-high uncertainty; T/P/W squares flag where sources agree on high temp, precip chance, and wind gusts (green agree · amber some spread · red split).<br/>On days any source expects precipitation, each source gets its own timing track across that day, midnight to midnight, with gridlines at 6a / noon / 6p. Bars line up vertically when sources agree on <i>when</i> it falls and scatter when they don't. Bar height is confidence (tall = likely, short = possible), color is type. Sources are read on the fields they actually publish: NWS has an hourly chance but no hourly amount, ECMWF has an amount but no chance, GFS and ICON have both. Hatched cells mean that source publishes nothing for that hour, which is not the same as forecasting dry; on today, the elapsed part of the day is shaded.</div>
   </div>
 
   <div class="panel">
@@ -293,9 +354,11 @@ async function fetchOpenMeteo(model){
     windSpeed:cur.wind_speed_10m??null,windGust:cur.wind_gusts_10m??null,windDir:cur.wind_direction_10m??null,
     humidity:cur.relative_humidity_2m??null,dewPoint:dp,pressure:hpaToInHg(cur.pressure_msl),
     visibility:vis!=null?vis/1609.34:null,time:cur.time?cur.time*1000:Date.now()};
+  // wcode is already requested above; it lets each hour be typed rain/snow/mix
   const hourly=(H.time||[]).map((t,i)=>({ms:t*1000,eh:epochHour(t*1000),
     temp:H.temperature_2m?.[i]??null,precipProb:H.precipitation_probability?.[i]??null,
-    precip:H.precipitation?.[i]??null,snow:H.snowfall?.[i]??null,gust:H.wind_gusts_10m?.[i]??null}));
+    precip:H.precipitation?.[i]??null,snow:H.snowfall?.[i]??null,gust:H.wind_gusts_10m?.[i]??null,
+    wcode:H.weather_code?.[i]??null}));
   const D=j.daily||{};
   const daily=(D.time||[]).map((t,i)=>({ms:t*1000,key:dateKey(t*1000),
     tMax:D.temperature_2m_max?.[i]??null,tMin:D.temperature_2m_min?.[i]??null,
@@ -313,9 +376,11 @@ async function fetchNWS(){
   const [hr,dr]=await Promise.all([fetch(pj.properties.forecastHourly),fetch(pj.properties.forecast)]);
   if(!hr.ok)throw new Error("hourly HTTP "+hr.status);
   const periods=(await hr.json()).properties.periods||[];
+  // NWS publishes no hourly amount; cond carries its wording so the hour can
+  // still be typed rain/snow/mix
   const hourly=periods.map(p=>{const ms=new Date(p.startTime).getTime();
     return {ms,eh:epochHour(ms),temp:p.temperature??null,precipProb:p.probabilityOfPrecipitation?.value??null,
-      precip:null,snow:null,gust:parseWind(p.windGust)??parseWind(p.windSpeed)};});
+      precip:null,snow:null,gust:parseWind(p.windGust)??parseWind(p.windSpeed),cond:p.shortForecast??null};});
   const f=periods[0]||{};
   const current={temp:f.temperature??null,feelsLike:null,conditions:f.shortForecast??null,
     windSpeed:parseWind(f.windSpeed),windGust:parseWind(f.windGust),windDir:null,
@@ -721,12 +786,98 @@ function wxIcon(cat,size){
   return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${WX_LBL[cat]||"condition"}">${inner}</svg>`;
 }
 
+/* ============ 7-day precipitation timing (pure logic) ============
+   Each day gets one lane per forecast source across the 24 local hours, so
+   the reader can see *when* each source expects precipitation and how far
+   apart the sources are. Sources publish different fields and that asymmetry
+   is preserved rather than papered over:
+     - NWS  publishes an hourly chance but no hourly amount.
+     - ECMWF publishes an hourly amount but no chance.
+     - GFS / ICON publish both.
+   So a tier is triggered by whichever field a source actually has. */
+const HOUR_FMT=new Intl.DateTimeFormat("en-US",{timeZone:TZ,hour:"numeric",hour12:false});
+function hourOfDay(ms){const h=parseInt(HOUR_FMT.format(new Date(ms)),10);return isNaN(h)?null:h%24;}
+// 12a / 6a / noon-ish short hour label for a 0-23 index
+function fmtHourLabel(h){h=((h%24)+24)%24;const ap=h<12?"a":"p";let v=h%12;if(v===0)v=12;return v+ap;}
+// 2 = precipitation likely, 1 = possible, 0 = none
+function precipTier(h){
+  if(!h)return 0;
+  const pr=h.precipProb,am=h.precip;
+  if((pr!=null&&pr>=50)||(am!=null&&am>=0.01))return 2;
+  if((pr!=null&&pr>=30)||(am!=null&&am>=0.004))return 1;
+  return 0;
+}
+// colour encodes type only (never intensity, never source)
+function precipHourType(h){
+  if(!h)return "rain";
+  const c=h.wcode!=null?codeCat(h.wcode):(h.cond?textCat(h.cond):null);
+  if(c==="snow")return "snow";
+  if(c==="sleet")return "mix";
+  if((h.snow??0)>0)return "snow";
+  return "rain";
+}
+// bucket one source's hourly rows into local calendar days, indexed by hour 0-23
+function hoursByDay(hourly){
+  const out={};
+  (hourly||[]).forEach(h=>{const k=dateKey(h.ms),i=hourOfDay(h.ms);
+    if(i==null)return;
+    if(!out[k])out[k]=new Array(24).fill(null);
+    if(!out[k][i])out[k][i]=h;});
+  return out;
+}
+// one source's day: tier + type per hour, plus the span of hours it calls likely.
+// nod[i] marks hours the source simply doesn't publish, which must read
+// differently from hours it publishes as dry.
+function precipLane(hours){
+  const tiers=new Array(24).fill(0),types=new Array(24).fill(null),nod=new Array(24).fill(true);
+  let covered=0,first=null,last=null,peak=0;
+  for(let i=0;i<24;i++){
+    const h=hours?hours[i]:null;
+    if(!h)continue;
+    nod[i]=false;covered++;
+    const t=precipTier(h);tiers[i]=t;
+    if(t>0){types[i]=precipHourType(h);if(t>peak)peak=t;}
+    if(t===2){if(first==null)first=i;last=i;}
+  }
+  return {tiers,types,nod,covered,first,last,peak};
+}
+function laneWindow(l){
+  if(!l||!l.covered)return "n/a";
+  if(l.first==null)return l.peak>0?"chance only":"dry";
+  return fmtHourLabel(l.first)+"–"+fmtHourLabel(l.last+1);
+}
+// across-source verdict: the hours at least half the reporting sources call
+// likely, and how far apart their onsets are
+function precipDayTiming(lanes){
+  const live=(lanes||[]).filter(l=>l&&l.covered>0);
+  if(!live.length)return {state:"nodata"};
+  if(!live.some(l=>l.peak>0))return {state:"dry",live:live.length};
+  const wet=live.filter(l=>l.first!=null),dry=live.filter(l=>l.first==null);
+  let cFirst=null,cLast=null;
+  for(let i=0;i<24;i++){
+    const c=live.filter(l=>l.tiers[i]===2).length;
+    if(c>0&&c*2>=live.length){if(cFirst==null)cFirst=i;cLast=i;}
+  }
+  let verdict,color;
+  if(!wet.length){verdict="chance only, none likely";color=C.med;}
+  else if(dry.length){verdict=`${wet.length} of ${live.length} expect precip`;color=C.bad;}
+  else{
+    const on=wet.map(l=>l.first),sp=Math.max(...on)-Math.min(...on);
+    verdict=sp<3?"timing agrees":`onset differs ~${sp}h`;
+    color=sp<3?C.good:sp<=6?C.med:C.bad;
+  }
+  return {state:"wet",verdict,color,cFirst,cLast,live:live.length,wet:wet.length,
+    window:cFirst!=null?fmtHourLabel(cFirst)+"–"+fmtHourLabel(cLast+1):null};
+}
+
 function renderWeek(){
   const keys=[];FC.forEach(id=>(okd(id)?.daily||[]).forEach(d=>{if(!keys.find(k=>k.key===d.key))keys.push({key:d.key,ms:d.ms});}));
   keys.sort((a,b)=>a.ms-b.ms);
   const ens=state.ensemble?.status==="ok"?state.ensemble.data:null;
+  const hmaps={};FC.forEach(id=>hmaps[id]=hoursByDay(okd(id)?.hourly));
   const rows=keys.slice(0,7).map(({key,ms})=>{
-    const recs=FC.map(id=>({...META[id],id,d:(okd(id)?.daily||[]).find(x=>x.key===key)}));
+    const recs=FC.map(id=>({...META[id],id,d:(okd(id)?.daily||[]).find(x=>x.key===key),
+      lane:precipLane(hmaps[id][key]||null)}));
     const highs=recs.map(r=>r.d?.tMax).filter(v=>v!=null);
     const lows=recs.map(r=>r.d?.tMin).filter(v=>v!=null);
     const chances=recs.map(r=>r.d?.precipProbMax).filter(v=>v!=null);
@@ -740,7 +891,8 @@ function renderWeek(){
       mAmt:amounts.length?median(amounts):null,
       mSnow:snows.length?median(snows):null,
       mGust:gusts.length?Math.round(median(gusts)):null,
-      cat:dayCat(recs)||"cloudy"};
+      cat:dayCat(recs)||"cloudy",
+      timing:precipDayTiming(recs.map(x=>x.lane))};
     if(highs.length)row.cons=Math.round(median(highs));
     const e=ens?ens.daily.find(d=>d.key===key):null;
     if(e&&e.p10!=null){row.lo=e.p10;row.hi=e.p90;row.med=Math.round(e.p50);}
@@ -756,7 +908,12 @@ function renderWeek(){
   const barCol=ens?"rgba(31,111,178,0.28)":"rgba(58,74,82,0.20)",medCol=ens?C.nws:C.cons;
   const range=(arr)=>{const v=arr.filter(x=>x!=null);return v.length>1?Math.max(...v)-Math.min(...v):(v.length?0:null);};
   const chev=`<svg class="wd-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>`;
-  let showCons=false,html='<div class="wk">';
+  // one shared amount scale across the week so wet days are comparable to each other
+  let amtMax=0;rows.forEach(r=>r.recs.forEach(x=>{const v=x.d?.precipSum;if(v!=null&&v>amtMax)amtMax=v;}));
+  amtMax=Math.max(amtMax,0.1);
+  const nowMs=Date.now(),todayKey=dateKey(nowMs);
+  const nowPct=((hourOfDay(nowMs)??0)+new Date(nowMs).getMinutes()/60)/24*100;
+  let showCons=false,anyRaster=false,body="";
   rows.forEach(r=>{
     const left=pos(r.lo),width=Math.max(pos(r.hi)-left,1.5),medP=pos(r.med);
     let consTick="";
@@ -775,20 +932,59 @@ function renderWeek(){
     const amtVal=ptype==="snow"?r.mSnow:r.mAmt;
     const amtStr=(amtVal!=null&&amtVal>=0.05)?(ptype==="snow"?amtVal.toFixed(1)+'" snow':amtVal.toFixed(2)+'"'):"";
     const gustStr=r.mGust!=null?`${r.mGust}`:"–";
+    // precipitation timing: one lane per source over the same 24 local hours,
+    // so vertical alignment reads as agreement and scatter reads as a split
+    const tim=r.timing||{state:"nodata"};
+    let precipBlock="";
+    if(tim.state==="wet"){
+      anyRaster=true;
+      const past=r.key===todayKey?`<span class="past" style="width:${nowPct.toFixed(1)}%"></span>`:"";
+      let lanesHtml="";
+      r.recs.forEach(x=>{
+        const l=x.lane;let cells="";
+        for(let j=0;j<24;j++){
+          if(l.nod[j]){cells+=`<span class="wp-c nd" title="${x.short} ${fmtHourLabel(j)}: no hourly data"></span>`;continue;}
+          const t=l.tiers[j];
+          if(!t){cells+=`<span class="wp-c"></span>`;continue;}
+          const ty=l.types[j]||"rain";
+          cells+=`<span class="wp-c" title="${x.short} ${fmtHourLabel(j)}: ${ty} ${t===2?"likely":"possible"}">`+
+            `<b style="height:${t===2?100:38}%;background:${WX_TYPECOL[ty]}"></b></span>`;
+        }
+        lanesHtml+=`<div class="wp-lane"><span class="wp-nm"><i style="background:${x.color}"></i>${x.short}</span>`+
+          `<div class="wp-tr">${past}<span class="gl" style="left:25%"></span><span class="gl" style="left:50%"></span>`+
+          `<span class="gl" style="left:75%"></span><span class="wp-cells">${cells}</span></div></div>`;
+      });
+      precipBlock=`<div class="wp"><div class="wp-h"><span class="t">Precip timing</span>`+
+        `<span class="v" style="color:${tim.color}">${esc(tim.verdict)}${tim.window?` · ${tim.window}`:""}</span></div>${lanesHtml}</div>`;
+    }else{
+      precipBlock=`<div class="wp-dry"><span>${tim.state==="dry"?"no precipitation modeled by any source":"no hourly timing published this far out"}</span><span class="base"></span></div>`;
+    }
     // per-source breakdown table (each model's own numbers), shown when a day is expanded
     let tb="";r.recs.forEach(x=>{const d=x.d;
       const hilo=d&&(d.tMax!=null||d.tMin!=null)?`${d.tMax!=null?Math.round(d.tMax):"–"}/${d.tMin!=null?Math.round(d.tMin):"–"}`:"–";
       const ch=d&&d.precipProbMax!=null?Math.round(d.precipProbMax)+"%":"n/a";
       const am=d?(d.precipSum!=null?(d.precipSum>=0.005?d.precipSum.toFixed(2):"0"):"n/a"):"–";
       const gu=d&&d.gustMax!=null?Math.round(d.gustMax):"–";
-      tb+=`<tr><td><span class="dot" style="background:${x.color}"></span>${x.short}</td><td>${hilo}</td><td>${ch}</td><td>${am}</td><td>${gu}</td></tr>`;});
+      tb+=`<tr><td><span class="dot" style="background:${x.color}"></span>${x.short}</td><td>${hilo}</td><td>${ch}</td><td>${am}</td><td>${esc(laneWindow(x.lane))}</td><td>${gu}</td></tr>`;});
     const medAmt=r.mAmt!=null?(r.mAmt>=0.005?r.mAmt.toFixed(2):"0"):"–";
-    const detail=`<table class="wd-tbl"><thead><tr><th>Source</th><th>Hi/Lo °F</th><th>Chance</th><th>Amt in</th><th>Gust</th></tr></thead>`+
+    // amount bars: the same numbers as the Amt column, on a shared week scale so
+    // magnitudes compare at a glance both across sources and across days
+    const amtBars=r.recs.map(x=>{
+      const v=x.d?.precipSum;
+      const nm=`<span class="nm"><i style="background:${x.color}"></i>${x.short}</span>`;
+      if(v==null)return `<div class="wp-ab">${nm}<div class="tr"></div><span class="v" style="opacity:.7">no amount</span></div>`;
+      const w=v>0?Math.max(1.5,Math.min(100,v/amtMax*100)):0;
+      const sn=(x.d.snowSum!=null&&x.d.snowSum>=0.1)?` ${x.d.snowSum.toFixed(1)}"sn`:"";
+      return `<div class="wp-ab">${nm}<div class="tr"><b style="width:${w.toFixed(1)}%;background:${pcol}"></b></div>`+
+        `<span class="v">${v>=0.005?v.toFixed(2):"0"}"${sn}</span></div>`;
+    }).join("");
+    const detail=`<div class="scroll"><table class="wd-tbl"><thead><tr><th>Source</th><th>Hi/Lo °F</th><th>Chance</th><th>Amt in</th><th>When</th><th>Gust</th></tr></thead>`+
       `<tbody>${tb}</tbody>`+
-      `<tfoot><tr><td>Median</td><td>${r.mHi??"–"}/${r.mLo??"–"}</td><td>${r.mChance!=null?r.mChance+"%":"–"}</td><td>${medAmt}</td><td>${r.mGust??"–"}</td></tr></tfoot></table>`+
-      `<div class="note" style="margin-top:6px">Median is the middle of the four forecasts for each column. NWS publishes no precip amount; ECMWF no precip chance (shown n/a).`+
+      `<tfoot><tr><td>Median</td><td>${r.mHi??"–"}/${r.mLo??"–"}</td><td>${r.mChance!=null?r.mChance+"%":"–"}</td><td>${medAmt}</td><td>${tim.window||"–"}</td><td>${r.mGust??"–"}</td></tr></tfoot></table></div>`+
+      `<div class="wp-amt"><div class="hd">Daily amount, liquid <em>scale 0&ndash;${amtMax.toFixed(2)}" (week)</em></div>${amtBars}</div>`+
+      `<div class="note" style="margin-top:8px">Median is the middle of the four forecasts for each column; the Median "When" is the span where at least half the sources call precip likely. When = each source's own first to last likely hour. NWS publishes no precip amount, ECMWF no precip chance (n/a).`+
       (ens&&r.cons!=null&&Math.abs(r.cons-r.med)>=1?` Ensemble median high ${r.med}° vs 4-model consensus ${r.cons}°.`:"")+`</div>`;
-    html+=`<details class="wd"><summary class="wd-sum"><div class="wd-a">`+
+    body+=`<details class="wd"><summary class="wd-sum"><div class="wd-a">`+
       `<div class="wd-day"><div class="d">${r.label}</div><div class="n">${r.date}</div></div>`+
       `<span class="wd-icon" title="${WX_LBL[r.cat]||""}">${wxIcon(r.cat,26)}</span>`+
       `<div class="wd-metrics">`+
@@ -800,10 +996,18 @@ function renderWeek(){
       `<div class="wkbar" style="left:${left}%;width:${width}%;background:${barCol}" title="high-temp range: ${Math.round(r.lo)}–${Math.round(r.hi)}°"></div>`+
       `<span class="wkmed" style="left:${medP}%;background:${medCol}" title="median high ${r.med}°"></span>${consTick}</div>`+
       `<div class="wd-range">${Math.round(r.lo)}–${Math.round(r.hi)}°</div></div>`+
+      precipBlock+
       `</summary><div class="wd-detail">${detail}</div></details>`;
   });
-  html+=`<div class="wd-scale"><span>Temp-high scale for the bars: ${Math.round(dMin)}°</span><span>${Math.round(dMax)}°</span></div>`;
-  el.innerHTML=html+'</div>';
+  // every timing track uses the same midnight-to-midnight scale, so the hour
+  // axis is printed once for the whole week and each track carries 6-hour gridlines
+  const axisRow=anyRaster?`<div class="wp-axrow"><span class="lab">Hours</span><div class="wp-axis">`+
+    `<span style="left:0">12a</span><span style="left:25%;transform:translateX(-50%)">6a</span>`+
+    `<span style="left:50%;transform:translateX(-50%)">noon</span>`+
+    `<span style="left:75%;transform:translateX(-50%)">6p</span><span style="right:0">12a</span>`+
+    `</div></div>`:"";
+  el.innerHTML='<div class="wk">'+axisRow+body+
+    `<div class="wd-scale"><span>Temp-high scale for the bars: ${Math.round(dMin)}°</span><span>${Math.round(dMax)}°</span></div></div>`;
   const sw=css=>`<span style="display:inline-block;vertical-align:middle;${css}"></span>`;
   cap.innerHTML=(ens
     ? `<span>${sw(`width:3px;height:12px;border-radius:2px;background:${medCol}`)} ensemble median high (best estimate)</span>`+
@@ -811,7 +1015,13 @@ function renderWeek(){
       (showCons?`<span>${sw(`width:9px;height:9px;border-radius:50%;border:2px solid ${C.cons};box-sizing:border-box`)} 4-model consensus high</span>`:"")
     : `<span>${sw(`width:3px;height:12px;border-radius:2px;background:${medCol}`)} consensus high</span>`+
       `<span>${sw(`width:16px;height:8px;border-radius:4px;background:${barCol}`)} model high spread (lowest&ndash;highest)</span>`+
-      `<span style="color:${C.bad}">ensemble unavailable</span>`);
+      `<span style="color:${C.bad}">ensemble unavailable</span>`)
+    +(anyRaster
+    ? `<span>${sw(`width:7px;height:11px;border-radius:1px;background:${C.muted}`)} precip likely (&ge;50% chance or &ge;0.01")</span>`+
+      `<span>${sw(`width:7px;height:4px;border-radius:1px;background:${C.muted}`)} possible (&ge;30% or &ge;0.004")</span>`+
+      ["rain","snow","mix"].map(t=>`<span>${sw(`width:9px;height:9px;border-radius:2px;background:${WX_TYPECOL[t]}`)} ${t}</span>`).join("")+
+      `<span>${sw(`width:9px;height:9px;border-radius:2px;background:repeating-linear-gradient(45deg,#DEE4E2 0 2px,transparent 2px 4px)`)} no hourly data</span>`
+    : "");
 }
 
 function nowcastTier(c){

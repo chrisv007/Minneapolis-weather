@@ -214,8 +214,19 @@ near-empty lanes on every day buried the days that mattered.
   hourly runs out around 156h, so the last day or two of its lane is hatched.
 - On **today**, the elapsed part of the track is shaded so past hours aren't
   read as forecast.
-- The hour axis is printed **once** at the top of the week (every track shares
-  the same midnight→midnight scale) and each track carries 6-hour gridlines.
+- **The hour scale is printed under each day's own lanes** (`WP_SCALE`), not
+  once at the top of the week. Every track uses the same midnight→midnight
+  scale, so one shared axis was technically sufficient, but a wet day sits a
+  screen or more below the top of the list on a phone, which left its bars with
+  no readable time at all. The scale carries labelled ticks at
+  12a / 6a / noon / 6p / 12a plus short unlabelled ticks on the 3-hour steps
+  between; `WP_GRID` draws the matching gridlines inside each track, 6-hour
+  lines solid and 3-hour lines lighter. Don't consolidate it back to a single
+  week-level axis.
+- Scale and tracks share one flex geometry (a 38px name gutter, a 4px gap, then
+  `flex:1`), so labels line up with the hours they mark at any width without
+  hard-coded offsets. Anything added to this block should reuse that same
+  three-part row rather than re-deriving the indent.
 - The header line carries a plain-language verdict from `precipDayTiming()`:
   "timing agrees" (<3h onset spread), "onset differs ~Nh", "N of M expect
   precip" when some sources are dry, or "chance only, none likely". The

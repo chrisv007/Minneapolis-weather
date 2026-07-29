@@ -176,17 +176,27 @@
   .wp-nm i{width:6px;height:6px;border-radius:50%;flex:0 0 auto;}
   .wp-tr{position:relative;flex:1 1 auto;min-width:0;height:11px;background:#EDF1F0;border-radius:2px;overflow:hidden;}
   .wp-tr .gl{position:absolute;top:0;bottom:0;width:1px;background:#DCE2E0;}
+  /* lighter 3-hour line, so an onset can be read to the nearest few hours
+     without waiting for the labelled 6-hour marks */
+  .wp-tr .gl.m{background:#E7EBEA;}
   .wp-tr .past{position:absolute;top:0;bottom:0;left:0;background:rgba(22,36,43,.08);}
   .wp-cells{position:absolute;top:0;right:0;bottom:0;left:0;display:flex;}
   .wp-c{flex:1 1 0;min-width:0;display:flex;align-items:flex-end;padding:0 .5px;}
   .wp-c b{display:block;width:100%;border-radius:1px;}
   /* hatched = that source publishes no hourly data for this hour (not "dry") */
   .wp-c.nd{background:repeating-linear-gradient(45deg,#DEE4E2 0 2px,transparent 2px 4px);}
-  .wp-axrow{display:flex;align-items:center;gap:4px;padding:0 6px 5px 52px;}
-  .wp-axrow .lab{width:38px;flex:0 0 auto;font-size:9px;font-weight:700;text-transform:uppercase;
-    letter-spacing:.04em;color:var(--muted);}
-  .wp-axis{position:relative;flex:1 1 auto;min-width:0;height:12px;}
-  .wp-axis span{position:absolute;top:0;font-size:9px;color:var(--muted);font-family:var(--mono);}
+  /* hour scale, printed under each day's own lanes so the times are always
+     beside the bars they label. It reuses the lane geometry (38px name gutter
+     + 4px gap) so every label sits exactly under the hour it marks: tall ticks
+     at the labelled 6-hour marks, short ones at the 3-hour steps between. */
+  .wp-sc{display:flex;gap:4px;margin-top:2px;}
+  .wp-sc .sp{width:38px;flex:0 0 auto;}
+  .wp-ax{position:relative;flex:1 1 auto;min-width:0;height:14px;}
+  .wp-ax i{position:absolute;top:0;width:1px;height:4px;background:#CBD3D1;}
+  .wp-ax i.m{height:2px;background:#D6DDDB;}
+  .wp-ax b{position:absolute;top:5px;font-size:9px;font-weight:400;line-height:1;
+    color:var(--muted);font-family:var(--mono);white-space:nowrap;}
+  .wp-ax b.c{transform:translateX(-50%);}
   .wp-dry{display:flex;align-items:center;gap:8px;margin-top:8px;padding-left:46px;
     font-size:10px;color:var(--muted);}
   .wp-dry .base{flex:1;border-bottom:2px dotted var(--line);}
@@ -273,7 +283,7 @@
     <div class="sub" style="margin:-4px 0 8px;">Each day's headline is the median of the four forecasts. Tap a day for every model's numbers.</div>
     <div class="chart" id="weekchart"></div>
     <div class="cap" id="weekcap"></div>
-    <div class="note">The icon shows the median condition across sources; the dot color marks precipitation type (green rain · blue snow · purple mix). The bar is the temperature-high uncertainty; T/P/W squares flag where sources agree on high temp, precip chance, and wind gusts (green agree · amber some spread · red split).<br/>The icon reflects the <i>daylight</i> hours only, and a precipitation icon needs that weather to cover a real part of the day, so an overnight shower or a single drizzle hour won't turn a fair day into a rainy one. The timing track below still shows the full 24 hours.<br/>When two or more sources expect precipitation, each source gets its own timing track across that day, midnight to midnight, with gridlines at 6a / noon / 6p. A day where only one source expects precip, or where nobody gets past "possible", collapses to a single line instead. Bars line up vertically when sources agree on <i>when</i> it falls and scatter when they don't. Bar height is confidence (tall = likely, short = possible), color is type. Sources are read on the fields they actually publish: NWS has an hourly chance but no hourly amount, ECMWF has an amount but no chance, GFS and ICON have both. Hatched cells mean that source publishes nothing for that hour, which is not the same as forecasting dry; on today, the elapsed part of the day is shaded.</div>
+    <div class="note">The icon shows the median condition across sources; the dot color marks precipitation type (green rain · blue snow · purple mix). The bar is the temperature-high uncertainty; T/P/W squares flag where sources agree on high temp, precip chance, and wind gusts (green agree · amber some spread · red split).<br/>The icon reflects the <i>daylight</i> hours only, and a precipitation icon needs that weather to cover a real part of the day, so an overnight shower or a single drizzle hour won't turn a fair day into a rainy one. The timing track below still shows the full 24 hours.<br/>When two or more sources expect precipitation, each source gets its own timing track across that day, midnight to midnight, with an hour scale printed under that day's own tracks: labelled ticks at 6a / noon / 6p, short ticks every 3 hours, and gridlines to match. A day where only one source expects precip, or where nobody gets past "possible", collapses to a single line instead. Bars line up vertically when sources agree on <i>when</i> it falls and scatter when they don't. Bar height is confidence (tall = likely, short = possible), color is type. Sources are read on the fields they actually publish: NWS has an hourly chance but no hourly amount, ECMWF has an amount but no chance, GFS and ICON have both. Hatched cells mean that source publishes nothing for that hour, which is not the same as forecasting dry; on today, the elapsed part of the day is shaded.</div>
   </div>
 
   <div class="panel">
@@ -895,6 +905,25 @@ function laneWindow(l){
   if(l.first==null)return l.peak>0?"chance only":"dry";
   return fmtHourLabel(l.first)+"–"+fmtHourLabel(l.last+1);
 }
+/* Fixed furniture for the timing track. It is a 24-cell midnight-to-midnight
+   strip, so every hour sits at a known percentage and 6a/noon/6p land on exact
+   quarters: WP_GRID is the gridlines drawn inside each source's track, WP_SCALE
+   the labelled hour scale drawn under the day's lanes. The scale is repeated per
+   day rather than printed once for the week because a wet day can sit a whole
+   screen below the top of the list, which left its bars with no readable time. */
+const pctOfDay=h=>h/24*100;
+const WP_GRID=[3,6,9,12,15,18,21].map(h=>
+  `<span class="gl${h%6?" m":""}" style="left:${pctOfDay(h)}%"></span>`).join("");
+const WP_SCALE=(()=>{
+  const tick=(h,minor)=>`<i${minor?' class="m"':""} style="left:${pctOfDay(h)}%"></i>`;
+  const lab=(h,t)=>`<b class="c" style="left:${pctOfDay(h)}%">${t}</b>`;
+  return `<div class="wp-sc"><span class="sp"></span><div class="wp-ax">`+
+    [3,9,15,21].map(h=>tick(h,true)).join("")+
+    [6,12,18].map(h=>tick(h,false)).join("")+
+    `<i style="left:0"></i><i style="right:0"></i>`+
+    `<b style="left:0">12a</b>${lab(6,"6a")}${lab(12,"noon")}${lab(18,"6p")}`+
+    `<b style="right:0">12a</b></div></div>`;
+})();
 // across-source verdict: the hours at least half the reporting sources call
 // likely, and how far apart their onsets are
 function precipDayTiming(lanes){
@@ -1016,11 +1045,11 @@ function renderWeek(){
             `<b style="height:${t===2?100:45}%;background:${WX_TYPECOL[ty]}"></b></span>`;
         }
         lanesHtml+=`<div class="wp-lane"><span class="wp-nm"><i style="background:${x.color}"></i>${x.short}</span>`+
-          `<div class="wp-tr">${past}<span class="gl" style="left:25%"></span><span class="gl" style="left:50%"></span>`+
-          `<span class="gl" style="left:75%"></span><span class="wp-cells">${cells}</span></div></div>`;
+          `<div class="wp-tr">${past}${WP_GRID}<span class="wp-cells">${cells}</span></div></div>`;
       });
       precipBlock=`<div class="wp"><div class="wp-h"><span class="t">Precip timing</span>`+
-        `<span class="v" style="color:${tim.color}">${esc(tim.verdict)}${tim.window?` · ${tim.window}`:""}</span></div>${lanesHtml}</div>`;
+        `<span class="v" style="color:${tim.color}">${esc(tim.verdict)}${tim.window?` · ${tim.window}`:""}</span></div>`+
+        lanesHtml+WP_SCALE+`</div>`;
     }else{
       precipBlock=`<div class="wp-dry"><span>${tim.state==="dry"?"no precipitation modeled by any source":"no hourly timing published this far out"}</span><span class="base"></span></div>`;
     }
@@ -1064,14 +1093,9 @@ function renderWeek(){
       precipBlock+
       `</summary><div class="wd-detail">${detail}</div></details>`;
   });
-  // every timing track uses the same midnight-to-midnight scale, so the hour
-  // axis is printed once for the whole week and each track carries 6-hour gridlines
-  const axisRow=anyRaster?`<div class="wp-axrow"><span class="lab">Hours</span><div class="wp-axis">`+
-    `<span style="left:0">12a</span><span style="left:25%;transform:translateX(-50%)">6a</span>`+
-    `<span style="left:50%;transform:translateX(-50%)">noon</span>`+
-    `<span style="left:75%;transform:translateX(-50%)">6p</span><span style="right:0">12a</span>`+
-    `</div></div>`:"";
-  el.innerHTML='<div class="wk">'+axisRow+body+
+  // the hour scale rides under each day's own lanes (see WP_SCALE) rather than
+  // once at the top of the week, so a wet day far down the list stays readable
+  el.innerHTML='<div class="wk">'+body+
     `<div class="wd-scale"><span>Temp-high scale for the bars: ${Math.round(dMin)}°</span><span>${Math.round(dMax)}°</span></div></div>`;
   const sw=css=>`<span style="display:inline-block;vertical-align:middle;${css}"></span>`;
   cap.innerHTML=(ens

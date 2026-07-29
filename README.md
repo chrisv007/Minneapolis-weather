@@ -19,6 +19,8 @@ Live URL: https://minneapolis-weather.chris-vierig.workers.dev
 
 Each day that two or more sources expect precipitation gets one lane per source across that day, midnight to midnight. Bars that line up vertically mean the sources agree on *when* it falls; scattered bars mean they don't. Bar height is confidence (tall = likely, short = possible) and colour is type (green rain, blue snow, purple mix).
 
+Under each day's lanes is that day's own hour scale, labelled at 12a / 6a / noon / 6p / 12a with short ticks on the 3-hour steps between, so you can read a start time straight off the bars without scrolling back to a shared axis somewhere else on the page.
+
 The sources don't all publish the same fields, and the page doesn't pretend otherwise: NWS gives an hourly chance but no hourly amount, ECMWF gives an amount but no chance, and GFS and ICON give both. Hatched cells mean a source publishes nothing for that hour, which is deliberately different from forecasting dry.
 
 The day icon is judged over daylight hours only, and precipitation has to cover a real part of the day to earn a rain icon, so an overnight shower doesn't turn a fair day into a rainy one.

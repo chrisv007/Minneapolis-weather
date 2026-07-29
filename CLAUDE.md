@@ -240,6 +240,13 @@ differs, the repo wins.
   sources must expect precipitation before the raster appears; weaker
   days collapse to a one-line summary that still names the source and
   its window. Don't lower that bar back to one source without a reason.
+- **The precip-timing hour scale is repeated per day, on purpose.** Every
+  timing track uses the same midnight-to-midnight scale, so a single axis at
+  the top of the week is technically enough and was what the code did at
+  first. On a phone that failed in practice: a genuinely wet day sits a
+  screen or more down the list, so its bars had no readable time anywhere
+  near them. The scale now sits directly under each day's own tracks.
+  Repeating it is the point, not redundancy to tidy up later.
 - **Honesty comes from labels, not from degrading the visual.** An
   attempt to show interpolated (non-native) sub-hourly data as coarse
   hourly blocks instead of fine bars badly hurt readability and was

@@ -47,11 +47,6 @@ fine and expected. Use whatever structure the repo currently has as
 the baseline, and evolve it using your own judgment the way you would
 on any repo.
 
-As of now, the repo is still a single `index.html` at the root with no
-build step, deployed as static assets via Cloudflare Workers (see
-Deployment below). That's the current state, not a constraint to
-preserve for its own sake.
-
 ## Product principles (hold regardless of implementation)
 
 - **Triangulation is the point.** Every forecast value shown should be
@@ -139,62 +134,6 @@ quietly.
   full copy-paste blocks, never partial snippets. The user has no
   coding experience and cannot merge fragments themselves.
 
-## Data sources
-
-All free and keyless except Pirate Weather. Treat this section as the
-historical intent; if the actual code does something different,
-follow the code, but flag it in your response if the difference looks
-like a bug rather than an intentional change.
-
-**NWS (api.weather.gov)** — official US forecast + observations. No
-key required. CORS from a browser only works if no custom `User-Agent`
-header is sent (the browser's own default works; overriding it breaks
-the CORS preflight).
-- `/points/{lat},{lon}` returns `forecast` and `forecastHourly` URLs.
-- `forecastHourly` periods give `temperature` (F), `windSpeed` /
-  `windGust` (strings like "10 mph", parse the number out),
-  `probabilityOfPrecipitation.value` (%), `dewpoint.value` (C, convert
-  to F), `relativeHumidity.value`, `shortForecast`.
-- `forecast` periods are day/night pairs; daily high comes from the
-  daytime period, low from the night period of the same date.
-- `/stations/KMSP/observations/latest` is the measured ground-truth
-  anchor. Units are SI (temp/dewpoint in C, wind km/h, pressure Pa,
-  visibility m); convert to imperial. `textDescription` is the human
-  conditions string used to detect active precipitation.
-
-**Open-Meteo (api.open-meteo.com/v1/forecast)** — model data. No key,
-CORS supported. Query one model at a time via `&models=`. Standard
-params: `temperature_unit=fahrenheit`, `wind_speed_unit=mph`,
-`precipitation_unit=inch`, `timezone=America/Chicago`,
-`timeformat=unixtime`, `forecast_days=7`.
-- Models in use: `gfs_seamless` (GFS/HRRR, NOAA), `ecmwf_ifs025`
-  (ECMWF), `icon_seamless` (DWD ICON).
-- Sub-hourly: `&minutely_15=precipitation,rain,snowfall` with
-  `&forecast_minutely_15=8` and `models=gfs_seamless`. For North
-  America this is the genuine NOAA HRRR model at true 15-minute
-  resolution. For ICON/ECMWF the 15-minute series is interpolated
-  from hourly data, not native sub-hourly, and must stay labeled as
-  such wherever it's shown.
-
-**Open-Meteo ensemble (ensemble-api.open-meteo.com/v1/ensemble)** —
-`models=gfs_seamless`, `hourly=temperature_2m`, roughly 31 GFS
-ensemble members. Used for the 7-day daily-high uncertainty cone
-(p10/p50/p90 of each member's daily max). Falls back gracefully to
-plain deterministic model spread if the ensemble call fails.
-
-**Open-Meteo air quality (air-quality-api.open-meteo.com/v1/air-quality)**
-— `current=us_aqi,pm2_5`. Single-source context, not part of the
-triangulation comparison.
-
-**Pirate Weather (api.pirateweather.net/forecast/{key}/{lat},{lon})**
-— Dark Sky-compatible, `minutely` gives 60 one-minute steps
-(`precipIntensity` in/hr, `precipProbability` 0-1, `precipType`).
-Requires the user-supplied key described above. CORS is enabled on
-the production endpoint.
-
-Location constants: `LAT = 44.9778`, `LON = -93.265`,
-`TZ = "America/Chicago"`, NWS station `KMSP`.
-
 ## Design system
 
 Treat these as historical intent; if the repo's actual CSS or theme
@@ -206,13 +145,6 @@ differs, the repo wins.
 - Signature visual pattern: an agreement strip, a horizontal track
   with one tick per source, used anywhere sources are compared
   directly (temperature spread, wind gust spread, etc).
-- Source colors: Actual `#11181C`, NWS `#1F6FB2`, GFS/HRRR `#C9821F`,
-  ECMWF `#2E8B7F`, ICON `#7A5CC4`, consensus `#3A4A52`.
-- Agreement-level colors: good `#2F9E6E`, medium `#D9982B`,
-  bad `#D9583B`.
-- Precipitation type colors: rain `#8BC34A`, snow `#4A90D9`,
-  mix/sleet `#8E5FC4`. Color encodes type only, never intensity or
-  source. Bar height encodes amount/intensity.
 
 ## Known limitations and prior decisions (don't relitigate without reason)
 

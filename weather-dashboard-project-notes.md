@@ -84,7 +84,11 @@ Helpers: `cur(id)` = current conditions, `okd(id)` = full data when status ok.
 
 ## Panels (top → bottom)
 
-1. **Today strip** — sunrise, sunset, max UV, US AQI (with category label).
+1. **Today strip** — sunrise, sunset, max UV, dew point (with comfort band), US
+   AQI (with category label). The dew point is the **measured** station value
+   and is labelled `Dew point (actual)`; if the station is down it falls back to
+   the four-forecast median and the label changes to `Dew point (consensus)`
+   rather than swapping provenance silently.
 2. **Next 2 hours — precipitation nowcast** — per-source 15-min bars over a
    shared 2h timeline; only HRRR is native sub-hourly, the rest are interpolated
    and labeled as such. Anchored by an "Observed now at MSP" line when the
@@ -98,8 +102,15 @@ Helpers: `cur(id)` = current conditions, `okd(id)` = full data when status ok.
    label so value cells stay narrow on a phone; bold ▲ (red) = highest / bold
    ▼ = lowest among forecasts; `Cons.` column = median of the four. The table
    scrolls sideways on narrow screens with CSS scroll-shadow cues.
-5. **Next 24 hours** — temperature and precip-probability line charts with a
-   min–max ribbon and a bold consensus (median) line.
+5. **Next 24 hours** — temperature, dew point, and precip-probability line
+   charts with a min–max ribbon and a bold consensus (median) line. The dew
+   point chart sits between the other two, because it is read against the
+   temperature line: a flat dew point under a rising temperature is an
+   afternoon that gets hotter without getting muggier. Its caption names the
+   **peak consensus** value and the band it lands in, since a bare °F axis
+   means nothing to a non-specialist. If only one source publishes, the caption
+   says so instead of calling it a consensus; if none do, the chart is replaced
+   by a one-line explanation rather than an empty grid.
 6. **7-day outlook** — see below.
 7. **Pirate Weather — minute by minute** — 1-minute intensity + chance track for
    the next 60 minutes (only when a key is entered).
@@ -125,14 +136,30 @@ overlap drop to a lower "lane" on a short gray stem — same horizontal
 position means same value; this keeps sources with identical values visible
 instead of hiding behind one another.
 
+When only **one** source reports a metric, the strip's chip reads "Only 1
+source reporting" in gray instead of an agreement verdict. A zero spread across
+a single value is not agreement, and the old behaviour showed "High agreement ·
+0°F" off one number. This applies to every strip, but it matters most for dew
+point, the field sources most often omit.
+
+Dew point deliberately reuses the **same 3 / 6 °F thresholds as temperature**
+so the two strips can be read against each other — "they agree on the
+temperature but split on the dew point" is a meaningful and common signal, and
+a different scale would bury it.
+
 | metric                    | low < | med ≤ | unit |
 |---------------------------|-------|-------|------|
 | Temperature (now)         | 3     | 6     | °F   |
+| Dew point (now)           | 3     | 6     | °F   |
 | Wind gusts (now)          | 8     | 15    | mph  |
 | Precip total, next 24h    | 0.05  | 0.2   | in   |
 | Daily high temp           | 3     | 6     | °F   |
 | Daily precip chance        | 20    | 40    | %    |
 | Daily gusts               | 8     | 15    | mph  |
+
+The plain-language headline in `renderNowSummary()` names a dew point split
+(as "how humid it feels") on the same `high` threshold, alongside temperature,
+precip occurrence, type, and onset.
 
 Derived signals: `expects24` (any hour ≥50% chance or ≥0.01" in 24h),
 `nextOnset` (first hour crossing that bar), `precipTotal24`, `ptype24`
@@ -145,6 +172,43 @@ Precip **intensity tiers** for the bar charts:
 - Nowcast (`nowcastTier`, inches/15-min step): >0 → 0.5, ≥0.005 → 1, ≥0.02 → 2, ≥0.06 → 3.
 - Pirate (`pwTier`, in/hr): <0.002 → 0, <0.017 → 0.5, <0.1 → 1, <0.4 → 2, else 3.
 - Type colors are shared: rain `#8BC34A`, snow `#4A90D9`, mix/sleet `#8E5FC4`.
+
+## Dew point
+
+Dew point is the project's humidity signal, chosen over relative humidity
+because it doesn't move with the temperature: 70% RH means different things at
+dawn and at 3pm, while 65°F dew point describes the same air whenever you read
+it. In Minneapolis it is the number that answers "is today muggy" in summer and
+"is the air painfully dry" in winter.
+
+**Comfort bands** (`DP_BANDS` / `dewCat()`), the conventional scale extended at
+the dry end for local winters:
+
+| band        | °F      | band       | °F      |
+|-------------|---------|------------|---------|
+| very dry    | < 35    | humid      | 65–69   |
+| dry         | 35–49   | very humid | 70–74   |
+| comfortable | 50–59   | oppressive | ≥ 75    |
+| sticky      | 60–64   |            |         |
+
+The band colours are **categorical labels**, the same treatment `aqiCat()`
+already gets. They are not the precipitation palette and encode no intensity,
+so they don't touch the "colour encodes type, not intensity" rule, which is
+about the precip bars.
+
+**Where it appears:** the Today strip (measured), the "Dew point (now)" spread
+strip, the 24-hour chart, the 7-day expanded detail column, and the existing
+Current-conditions grid row.
+
+**Provenance.** Open-Meteo hourly already requested `dew_point_2m`; it is now
+carried on each hourly row as `dew`. NWS publishes an hourly `dewpoint` in
+**°C** (converted), while `p.temperature` on the same period is already °F —
+don't convert that one. When a source publishes no dew point, it is derived via
+`dewFromTempRH()` (Magnus, ±0.1°C) from **that same source's own** temperature
+and relative humidity. That is a unit conversion within one source, not a
+cross-source blend, and it is what lets ECMWF appear at all. Where a source
+publishes neither, the value stays `null` and renders `n/a` — never
+back-filled, never borrowed from a neighbouring source.
 
 ## 7-day outlook (current design)
 
@@ -237,8 +301,15 @@ near-empty lanes on every day buried the days that mattered.
   precipitation modeled by any source" line, so a wet day stands out.
 
 **Expanded detail (tap a day):** a compact per-source table — one row each for
-NWS / GFS / ECMWF / ICON with that model's own **Hi/Lo, precip chance, precip
-amount, When, and gust**, plus a **Median** footer row. `When` is that
+NWS / GFS / ECMWF / ICON with that model's own **Hi/Lo, dew point, precip
+chance, precip amount, When, and gust**, plus a **Median** footer row. `Dew pt`
+is that source's **median over the daylight window** (the same sunrise-to-sunset
+hours the icon uses): median rather than max so one spiky hour can't label a day
+muggy, and daylight rather than all 24 hours because that's the part of the day
+a person is actually out in. Adding this seventh column pushed the table past a
+phone's width, so `@media (max-width:400px)` trims its cell padding; at ≥360px
+it now fits with no sideways scroll (at 320px it still pans inside `.scroll`,
+as it did before). `When` is that
 source's own first→last likely hour; the median row's `When` is the
 half-the-sources consensus window. Below it, **daily amount bars** put each
 source's liquid total on one shared week-wide scale (so days compare to each
@@ -294,7 +365,15 @@ on top of this classification.
   where the other models show "possible" bars off their chance figure. That's a
   real gap in what ECMWF publishes, not a bug to normalise away.
 - **NWS hourly coverage stops around 156h**, short of the 7th day, so the tail of
-  its timing lane is hatched "no hourly data". Never render that as dry.
+  its timing lane is hatched "no hourly data". Never render that as dry. The
+  same horizon is why NWS's `Dew pt` reads `n/a` on the last day or two.
+- **Dew point is deliberately absent from the 7-day headline row and from the
+  T/P/W agreement squares.** Both are already at their width limit on a phone
+  (two media queries exist purely to stop the gust number colliding with the
+  squares), and model dew point skill at day 5+ is weak enough that a
+  headline-level number would imply more than it's worth. It lives one tap down
+  in the detail table instead. Revisit only alongside a real rethink of that
+  row's layout, not as a quick addition.
 - **Models can read dry while it's actually raining.** A stale or coarse run may
   show ~0 amount during spotty/just-started precip. This is why nowcast panels
   surface an "Observed now at MSP" line to anchor on the real station.
@@ -310,8 +389,12 @@ on top of this classification.
 
 - Make targeted edits; preserve working functionality.
 - Validate: extract the `<script>` block and run `node --check`; unit-test pure
-  logic (tier classification, percentile math, window filtering, wording) with
-  small mock inputs where practical.
+  logic (tier classification, comfort-band classification, percentile math,
+  window filtering, wording) with small mock inputs where practical. The async
+  fetchers are testable too: they only touch `fetch`, so evaluating the script
+  in a `vm` with a stubbed `fetch` catches unit and fallback bugs (this is how
+  the °C-vs-°F dew point conversions are covered). Note that `const`/`let`
+  bindings don't land on the vm's global object — re-export any you need.
 - When sharing code in chat, give the **whole file or full copy-paste blocks** —
   never partial snippets (the user cannot merge fragments).
 - Commit, push to `main`, confirm the push, and **stop** — Cloudflare Workers

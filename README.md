@@ -8,11 +8,12 @@ Live URL: https://minneapolis-weather.chris-vierig.workers.dev
 
 ## What's on the page
 
+- **Today strip** — sunrise, sunset, max UV, the measured dew point with a comfort word, and air quality.
 - **Next 2 hours** — a 15-minute precipitation nowcast per source, with HRRR labelled as the only genuinely sub-hourly feed.
-- **How much do the sources disagree?** — agreement strips for temperature, gusts, precip totals, precip type, and onset timing.
+- **How much do the sources disagree?** — agreement strips for temperature, dew point, gusts, precip totals, precip type, and onset timing.
 - **Current conditions by source** — every variable, every source, side by side, with a consensus column.
-- **Next 24 hours** — hourly temperature and precip-probability charts with a source-spread ribbon.
-- **7-day outlook** — a median headline per day, a temperature-uncertainty cone from the GFS ensemble, and a **precipitation timing track** that gives each source its own lane across the 24 hours of a day, so you can see when each model expects precipitation and whether they agree. Tap a day for every model's numbers.
+- **Next 24 hours** — hourly temperature, dew point, and precip-probability charts with a source-spread ribbon.
+- **7-day outlook** — a median headline per day, a temperature-uncertainty cone from the GFS ensemble, and a **precipitation timing track** that gives each source its own lane across the 24 hours of a day, so you can see when each model expects precipitation and whether they agree. Tap a day for every model's numbers, including its own daytime dew point.
 - **Pirate Weather** — optional 1-minute nowcast, if you supply a key.
 
 ## Reading the 7-day precipitation tracks
@@ -24,6 +25,14 @@ Under each day's lanes is that day's own hour scale, labelled at 12a / 6a / noon
 The sources don't all publish the same fields, and the page doesn't pretend otherwise: NWS gives an hourly chance but no hourly amount, ECMWF gives an amount but no chance, and GFS and ICON give both. Hatched cells mean a source publishes nothing for that hour, which is deliberately different from forecasting dry.
 
 The day icon is judged over daylight hours only, and precipitation has to cover a real part of the day to earn a rain icon, so an overnight shower doesn't turn a fair day into a rainy one.
+
+## Reading dew point
+
+Dew point, not relative humidity, is how the page reports mugginess. Relative humidity moves whenever the temperature moves, so 70% means something different at dawn than at 3pm; dew point measures the moisture in the air itself, so the same number always describes the same air. The bands used throughout are: under 35° very dry, 35–49° dry, 50–59° comfortable, 60–64° sticky, 65–69° humid, 70–74° very humid, 75°+ oppressive.
+
+It appears in four places: the measured value on the Today strip, an agreement strip in the disagreement panel, a 24-hour chart alongside temperature, and each source's own daytime figure in the 7-day expanded detail.
+
+Where a source publishes no dew point of its own, it is derived from **that same source's** temperature and humidity and never blended across sources; where a source publishes nothing at all for a stretch, the cell reads `n/a` rather than a filled-in number.
 
 ## Developing
 
